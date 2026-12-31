@@ -1,6 +1,8 @@
 # agent-tallybar
 
-![A BUSY Bar showing BUSY, then INPUT, then READY](docs/tallybar.gif)
+<p align="center">
+  <img src="docs/tallybar.gif" alt="A BUSY Bar showing BUSY, then INPUT, then READY" width="768">
+</p>
 
 A tally light for Claude Code on a [BUSY Bar](https://busy.app): see from across the room whether
 Claude is working, finished, or waiting for an answer. It can also show a
