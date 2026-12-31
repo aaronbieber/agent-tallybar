@@ -4,6 +4,6 @@
     "name": "Tallybar",
     "version": "0.1.0",
     "api_version": "27.12.0",
-    "description": "Shows what your coding agent is doing",
+    "description": "Shows what Claude Code is doing",
     "author": "Aaron Bieber"
 }

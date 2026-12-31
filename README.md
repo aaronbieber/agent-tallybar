@@ -1,8 +1,11 @@
 # agent-tallybar
 
-A tally light for Claude Code on a [BUSY Bar](https://busy.app): see from across the room whether your
-agent is working, finished, or waiting for an answer. It shows one or two accounts side by side, for
+A tally light for Claude Code on a [BUSY Bar](https://busy.app): see from across the room whether
+Claude is working, finished, or waiting for an answer. It shows one or two accounts side by side, for
 example the Claude Code on your own machine and the one on your work machine.
+
+It was built for Claude Code, which is the only agent it supports today. It can be adapted for others
+([how](#other-agents)), and pull requests are welcome.
 
 | Block | Meaning | Motion |
 |---|---|---|
@@ -133,6 +136,17 @@ The service keeps sessions in memory, so after a restart each block reads `IDLE`
 - After you approve something, the block stays blue until that tool finishes. After you deny it, it can
   stay blue until the turn ends.
 - A question written as ordinary text at the end of a reply shows as `READY`.
+
+## Other agents
+
+Only Claude Code is supported for now. The app on the Bar and the drawing code do not care which agent
+is running. These parts do:
+
+- `hook.py` reads Claude Code's hook input.
+- `Board.event` in `server.py` turns Claude Code's event names into the states.
+- `hooks.example.json` and the install steps configure Claude Code.
+
+An adapter for another agent that can run a command on similar events would be a welcome contribution.
 
 ## Development
 

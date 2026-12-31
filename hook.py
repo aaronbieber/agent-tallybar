@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code hook: forward the event to the indicator service.
+"""Claude Code hook: forward the event to the agent-tallybar service.
 
 Usage: hook.py [ACCOUNT]. ACCOUNT defaults to "account" in the config. Never fails: if anything goes wrong it prints nothing,
 so Claude Code carries on as usual.
