@@ -117,6 +117,52 @@ class DotsTest(unittest.TestCase):
         self.assertEqual(drawn()[1], "kkiikrrkk")
 
 
+class DeadSessionTest(unittest.TestCase):
+    def setUp(self):
+        self.clock = Clock()
+        self.board = server.Board(self.clock)
+
+    def send(self, name, session, live=None, host="h"):
+        event = {"hook_event_name": name, "session_id": session}
+        if live is not None:
+            event.update(live=live, host=host)
+        self.board.event("home", event)
+
+    def test_dead_session_is_dropped_at_the_next_event(self):
+        self.send("Stop", "crashed", ["crashed"])
+        self.send("UserPromptSubmit", "new", ["new"])
+        self.assertEqual(self.board.session_states("home"), ["working"])
+
+    def test_other_hosts_and_unlisted_events_are_left_alone(self):
+        self.send("Stop", "elsewhere", ["elsewhere"], host="other")
+        self.send("Stop", "no-list")
+        self.send("UserPromptSubmit", "new", ["new"])
+        self.assertEqual(len(self.board.session_states("home")), 3)
+
+    def test_only_a_checkable_waiting_session_lasts_overnight(self):
+        self.send("Stop", "checked", ["checked", "busy"])
+        self.send("UserPromptSubmit", "busy", ["checked", "busy"])
+        self.send("Stop", "unchecked")
+        self.clock.now += 12 * 3600
+        self.assertEqual(self.board.session_states("home"), ["waiting"])
+        self.clock.now += 7 * 86400
+        self.assertEqual(self.board.session_states("home"), [])
+
+    def test_hook_lists_only_running_sessions(self):
+        names = {}
+        with open("hook.py") as f:
+            exec(f.read().split("\ntry:\n")[0], names)
+        with tempfile.TemporaryDirectory() as folder:
+            for n, entry in enumerate([
+                    {"pid": os.getpid(), "sessionId": "me"},
+                    {"pid": os.getpid(), "sessionId": "reused", "procStart": "1"},
+                    {"pid": 2 ** 22 + 1, "sessionId": "gone"}, {"nonsense": 1}]):
+                with open("%s/%d.json" % (folder, n), "w") as f:
+                    json.dump(entry, f)
+            self.assertEqual(names["live_sessions"](folder), ["me"])
+        self.assertIsNone(names["live_sessions"](folder))     # folder gone: don't know
+
+
 class SettingsTest(unittest.TestCase):
     def test_one_account_is_centered(self):
         els = server.Board().poll({"right": {"account": ""}})["draw"]["elements"]

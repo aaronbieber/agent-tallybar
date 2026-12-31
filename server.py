@@ -98,7 +98,10 @@ def view_settings(values):
         if name:
             accounts.append((name,) + art(side, default_icon))
     words, alerts = group(values, "words"), group(values, "alerts")
-    hours = values.get("stale_hours") if isinstance(values, dict) else None
+    def seconds(key, default):
+        hours = values.get(key) if isinstance(values, dict) else None
+        return (hours if isinstance(hours, int) and hours > 0 else default) * 3600
+
     if not str(group(values, "right").get("account", "")).strip():
         # One block: show every session, whatever account its hook names.
         accounts = [(None,) + art(group(values, "left"), "house")]
@@ -110,7 +113,8 @@ def view_settings(values):
                    for state, (key, default) in LIGHTS.items()},
         "blink": alerts.get("blink", True) is not False,
         "burst": alerts.get("burst", True) is not False,
-        "stale": (hours if isinstance(hours, int) and hours > 0 else 8) * 3600,
+        "stale": seconds("stale_hours", 8),
+        "waiting": seconds("waiting_hours", 168),
     }
 
 
@@ -166,24 +170,38 @@ class Board:
         self.lock = threading.Lock()
         self.sessions = {}     # (account, session) -> (state, time)
         self.asks = {}         # (account, session) -> keys of the tool calls awaiting you
+        self.hosts = {}        # (account, session) -> where its hook can tell it is alive
         self.finished = {}     # account -> (when a session last finished, how many have)
         self.asked = {}        # account -> when a session last started asking
         # Start from the clock: after a restart the app must not take a new screen
         # for the one it already drew.
         self.rev, self.view = int(time.time()), None
 
-    def session_states(self, account, stale):
+    def forget(self, who):
+        for table in (self.sessions, self.asks, self.hosts):
+            table.pop(who, None)
+
+    def prune(self, account, host, live):
+        """Drop this host's sessions that are no longer running."""
+        for who in [w for w, h in self.hosts.items()
+                    if w[0] == account and h == host and w[1] not in live]:
+            self.forget(who)
+
+    def session_states(self, account, stale=8 * 3600, waiting=7 * 86400):
         """The state of each live session, in the order they first appeared.
 
         An account of None means every session.
         """
         now = self.clock()
-        return [state for (who, _), (state, at) in self.sessions.items()
-                if account in (None, who) and now - at < stale]
+        # A ready or asking session may sit overnight. Only one that its host can
+        # vouch for gets that long; otherwise a dead one would linger for days.
+        return [state for key, (state, at) in self.sessions.items()
+                if account in (None, key[0])
+                and now - at < (waiting if state != "working" and key in self.hosts else stale)]
 
-    def state(self, account, stale=8 * 3600):
+    def state(self, account, stale=8 * 3600, waiting=7 * 86400):
         """A finished session outranks one asking for you, then ones still working."""
-        states = self.session_states(account, stale)
+        states = self.session_states(account, stale, waiting)
         return next((s for s in ("waiting", "asking", "working") if s in states), None)
 
     def event(self, account, event):
@@ -194,9 +212,12 @@ class Board:
         with self.lock:
             before = self.sessions.get(who, (None,))[0]
             asking = before == "asking"
+            live, host = event.get("live"), event.get("host")
+            if isinstance(live, list) and isinstance(host, str):
+                self.prune(account, host, set(live) | {who[1]})
+                self.hosts[who] = host
             if name == "SessionEnd":
-                self.sessions.pop(who, None)
-                self.asks.pop(who, None)
+                self.forget(who)
                 return
             if name in ("SessionStart", "Stop"):
                 state = "waiting"
@@ -231,7 +252,7 @@ class Board:
         els, news = [], set()
         accounts = view["accounts"]
         for n, (account, rows, nudged) in enumerate(accounts):
-            state = self.state(account, view["stale"])
+            state = self.state(account, view["stale"], view["waiting"])
             word, ink = view["words"][state], BLACK if state else "#808080FF"
             # A single block fills the screen, its icon and word staying in the middle.
             single = len(accounts) == 1
@@ -255,7 +276,7 @@ class Board:
             els.append(icon("icon%d" % n, rows, left + 1, 8, ink))
             nudge = 1 if state == "asking" or state in nudged else 0   # looks centered
             els.append(label("word%d" % n, word, left + 23 - nudge, 8, ink))
-            els.append(dots("dots%d" % n, back, width, self.session_states(account, view["stale"])))
+            els.append(dots("dots%d" % n, back, width, self.session_states(account, view["stale"], view["waiting"])))
         led = None
         if view["blink"] and news:
             led = view["lights"]["asking" if "asking" in news else "waiting"]

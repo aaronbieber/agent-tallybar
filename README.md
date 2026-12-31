@@ -106,7 +106,8 @@ reads them when it starts, so restart it after a change.
 | Words | `INPUT` `BUSY` `READY` `IDLE` | Up to 5 characters each |
 | Finished burst, Blink top light | on | Turn either alert off |
 | Input light, Finished light | blue, green | Color of the top light (not of the blocks) |
-| Forget after (hours) | `8` | Drop a session that has been silent this long |
+| Forget BUSY after (hours) | `8` | Drop a working session that has been silent this long |
+| Forget READY, INPUT (hours) | `168` | The same for one waiting on you, if its machine can confirm it is running |
 | No server after (s) | `10` | How long to show the last screen before `no server` |
 
 ### Service: environment (`.env`)
@@ -130,8 +131,8 @@ The service keeps sessions in memory, so after a restart each block reads `IDLE`
 
 ## Security and privacy
 
-- A hook sends only the account name, event name, session ID, notification type and a hash of the tool
-  call. Prompts, commands, file contents and output stay on the machine.
+- A hook sends only the account name, event name, session ID, notification type, a hash of the tool
+  call, a hash identifying the machine, and the IDs of the sessions running there. Prompts, commands, file contents and output stay on the machine.
 - The service speaks plain HTTP. Run it on a network you trust, and do not expose it to the internet.
 - The token is stored in the app's settings on the Bar. Anyone who can use the Bar's API can likely read
   it, so set a password for the Bar's Wi-Fi API.
@@ -148,6 +149,9 @@ The service keeps sessions in memory, so after a restart each block reads `IDLE`
 
 ## Known limits
 
+- A session that crashes is dropped at the next event from the same machine. This relies on Claude
+  Code's internal `~/.claude/sessions/` files, and works on Linux and macOS. Otherwise sessions just
+  expire by age.
 - After you approve something, the block stays blue until that tool finishes. After you deny it, it can
   stay blue until the turn ends.
 - A question written as ordinary text at the end of a reply shows as `READY`.
@@ -157,7 +161,8 @@ The service keeps sessions in memory, so after a restart each block reads `IDLE`
 Only Claude Code is supported for now. The app on the Bar and the drawing code do not care which agent
 is running. These parts do:
 
-- `hook.py` reads Claude Code's hook input.
+- `hook.py` reads Claude Code's hook input and finds which sessions are still running. Its comments
+  list the cases an adapter has to handle.
 - `Board.event` in `server.py` turns Claude Code's event names into the states.
 - `hooks.example.json` and the install steps configure Claude Code.
 

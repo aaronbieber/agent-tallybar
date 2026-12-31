@@ -60,8 +60,10 @@
                 "ready_light": { "type": "color", "label": "Finished light", "default": "#00FF00" }
             }
         },
-        "stale_hours": { "type": "integer", "label": "Forget after (hours)", "default": 8,
+        "stale_hours": { "type": "integer", "label": "Forget BUSY after (hours)", "default": 8,
                          "min": 1, "max": 168 },
+        "waiting_hours": { "type": "integer", "label": "Forget READY, INPUT (hours)", "default": 168,
+                           "min": 1, "max": 720 },
         "grace_seconds": { "type": "integer", "label": "No server after (s)", "default": 10,
                            "min": 2, "max": 120 }
     }
