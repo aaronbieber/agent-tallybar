@@ -1,0 +1,67 @@
+{
+    "format_version": 1,
+    "version": 1,
+    "fields": {
+        "server": {
+            "type": "group",
+            "label": "Server",
+            "fields": {
+                "url": { "type": "string", "label": "Service URL", "default": "", "max_length": 128,
+                         "description": "For example http://192.168.1.10:8100" },
+                "token": { "type": "string", "label": "Token", "default": "", "max_length": 128,
+                           "sensitive": true, "description": "TOKEN from the service's .env" }
+            }
+        },
+        "left": {
+            "type": "group",
+            "label": "Left block",
+            "fields": {
+                "account": { "type": "string", "label": "Account", "default": "home", "max_length": 32 },
+                "icon": { "type": "enum", "label": "Icon", "default": "house",
+                          "options": [ { "value": "house", "label": "House" },
+                                       { "value": "briefcase", "label": "Briefcase" },
+                                       { "value": "custom", "label": "Custom" } ] },
+                "art": { "type": "string", "label": "Custom icon", "default": "", "max_length": 79,
+                         "description": "8 rows of up to 9 . and #, separated by /" }
+            }
+        },
+        "right": {
+            "type": "group",
+            "label": "Right block",
+            "fields": {
+                "account": { "type": "string", "label": "Account", "default": "", "max_length": 32,
+                             "description": "Leave empty to show one block" },
+                "icon": { "type": "enum", "label": "Icon", "default": "briefcase",
+                          "options": [ { "value": "house", "label": "House" },
+                                       { "value": "briefcase", "label": "Briefcase" },
+                                       { "value": "custom", "label": "Custom" } ] },
+                "art": { "type": "string", "label": "Custom icon", "default": "", "max_length": 79,
+                         "description": "8 rows of up to 9 . and #, separated by /" }
+            }
+        },
+        "words": {
+            "type": "group",
+            "label": "Words",
+            "fields": {
+                "input": { "type": "string", "label": "Wants input", "default": "INPUT", "max_length": 5 },
+                "busy": { "type": "string", "label": "Working", "default": "BUSY", "max_length": 5 },
+                "ready": { "type": "string", "label": "Finished", "default": "READY", "max_length": 5 },
+                "idle": { "type": "string", "label": "No session", "default": "IDLE", "max_length": 5 }
+            }
+        },
+        "alerts": {
+            "type": "group",
+            "label": "Alerts",
+            "fields": {
+                "burst": { "type": "boolean", "label": "Finished burst", "default": true },
+                "blink": { "type": "boolean", "label": "Blink top light", "default": true },
+                "input_light": { "type": "color", "label": "Input light", "default": "#30B0FF" },
+                "ready_light": { "type": "color", "label": "Finished light", "default": "#00FF00" }
+            }
+        },
+        "stale_hours": { "type": "integer", "label": "Forget after (hours)", "default": 8,
+                         "min": 1, "max": 168 },
+        "grace_seconds": { "type": "integer", "label": "No server after (s)", "default": 10,
+                           "min": 2, "max": 120 }
+    }
+}
