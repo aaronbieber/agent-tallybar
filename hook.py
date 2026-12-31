@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Claude Code hook: forward the event to the agent-tallybar service.
 
-Usage: hook.py [ACCOUNT]. ACCOUNT defaults to "account" in the config. Never fails: if anything goes wrong it prints nothing,
+Usage: hook.py [ACCOUNT]. ACCOUNT only matters when the display shows two accounts;
+it defaults to "account" in the config, or "home". Never fails: if anything goes wrong it prints nothing,
 so Claude Code carries on as usual.
 """
 import hashlib
@@ -32,7 +33,7 @@ try:
     event = json.load(sys.stdin)
     request = urllib.request.Request(
         config["url"] + "/hook",
-        data=json.dumps({"account": sys.argv[1] if len(sys.argv) > 1 else config["account"], "event": slim(event)}).encode(),
+        data=json.dumps({"account": sys.argv[1] if len(sys.argv) > 1 else config.get("account", "home"), "event": slim(event)}).encode(),
         headers={"X-Token": config["token"]})
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     # Nothing is written to stdout, so no hook can ever answer for you.

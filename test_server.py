@@ -120,7 +120,20 @@ class DotsTest(unittest.TestCase):
 class SettingsTest(unittest.TestCase):
     def test_one_account_is_centered(self):
         els = server.Board().poll({"right": {"account": ""}})["draw"]["elements"]
-        self.assertEqual([e["x"] for e in els if e["type"] == "animation"], [18])
+        self.assertEqual([e["x"] for e in els if e["type"] == "animation"], [0])
+        self.assertEqual([e["path"] for e in els if e["type"] == "animation"], ["idle_wide.anim"])
+
+    def test_one_block_shows_every_account(self):
+        board = server.Board()
+        for account in ("home", "anything"):
+            board.event(account, {"hook_event_name": "UserPromptSubmit", "session_id": account})
+        els = board.poll()["draw"]["elements"]
+        self.assertIn("BUSY", [e.get("text") for e in els])
+        notch = next(e for e in els if e["id"] == "dots0")
+        self.assertIn("kkbbkbbkk", notch["data"])
+        self.assertEqual(notch["x"], (72 - 9) // 2)       # centered on the full-width block
+        board.event("anything", {"hook_event_name": "Stop", "session_id": "anything"})
+        self.assertEqual(board.poll()["draw"]["elements"][0]["path"], "flash1_wide.anim")
 
     def test_bad_values_fall_back(self):
         view = server.view_settings({"left": {"icon": "custom", "art": "##/#"}, "words": "x",
@@ -140,7 +153,7 @@ class SettingsTest(unittest.TestCase):
         self.assertIn("WORK", [e.get("text") for e in draw["elements"]])
         board.event("me", {"hook_event_name": "Stop", "session_id": "s"})
         draw = board.poll(values)["draw"]
-        self.assertEqual(draw["elements"][0]["path"], "waiting.anim")
+        self.assertEqual(draw["elements"][0]["path"], "waiting_wide.anim")
         self.assertNotIn("led_notification_color", draw)
 
     def test_schema_defaults_match(self):
@@ -177,7 +190,7 @@ class FlashTest(unittest.TestCase):
             for name in ("UserPromptSubmit", "Stop"):
                 board.event("home", {"hook_event_name": name, "session_id": session})
             paths.append(board.poll()["draw"]["elements"][0]["path"])
-        self.assertEqual(paths, ["flash1.anim", "flash0.anim"])
+        self.assertEqual(paths, ["flash1_wide.anim", "flash0_wide.anim"])
 
     def test_led_blinks_only_for_news(self):
         clock = Clock()
@@ -197,13 +210,14 @@ class FlashTest(unittest.TestCase):
 class AnimTest(unittest.TestCase):
     def test_file_layout(self):
         import struct
-        for make in anims.FILES.values():
+        for name, make in anims.FILES.items():
             data = make()
             head = struct.unpack_from(anims.HEADER, data)
-            self.assertEqual(head[:4], (b"bicycle1", 0, 35, 16))
+            width = 72 if name.endswith("_wide.anim") else 35
+            self.assertEqual(head[:4], (b"bicycle1", 0, width, 16))
             table, frames, count, total = head[-4:]
             self.assertEqual(len(data), struct.calcsize(anims.HEADER) + table + frames)
-            self.assertEqual(frames, total * (5 + 35 * 16 * 3))
+            self.assertEqual(frames, total * (5 + width * 16 * 3))
 
 
 class HookTest(unittest.TestCase):

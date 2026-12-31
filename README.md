@@ -1,8 +1,10 @@
 # agent-tallybar
 
+![A BUSY Bar showing BUSY, then INPUT, then READY](docs/tallybar.gif)
+
 A tally light for Claude Code on a [BUSY Bar](https://busy.app): see from across the room whether
-Claude is working, finished, or waiting for an answer. It shows one or two accounts side by side, for
-example the Claude Code on your own machine and the one on your work machine.
+Claude is working, finished, or waiting for an answer. It can also show a
+[second account](#two-accounts) beside the first, such as the Claude Code on your work machine.
 
 It was built for Claude Code, which is the only agent it supports today. It can be adapted for others
 ([how](#other-agents)), and pull requests are welcome.
@@ -56,7 +58,7 @@ Without Docker: `TOKEN=... python3 server.py`.
 ```sh
 mkdir -p ~/.config/agent-tallybar
 cp client.example.json ~/.config/agent-tallybar/config.json
-chmod 600 ~/.config/agent-tallybar/config.json    # set url, token and account
+chmod 600 ~/.config/agent-tallybar/config.json    # set url and token
 ```
 
 Then merge the `hooks` in [`hooks.example.json`](hooks.example.json) into `~/.claude/settings.json`,
@@ -72,8 +74,17 @@ With the Bar connected by USB:
 
 To install over Wi-Fi, run `./build.sh <bar-address>`; the script does not send a Bar API password.
 
-Then open the Bar's web interface, go to **Apps**, and set at least the service URL, token and account
-names for **Tallybar** (see below). Choose Tallybar on the Bar and press **Start**. Press Back to leave it.
+Then open the Bar's web interface, go to **Apps**, and set the service URL and token
+for **Tallybar**. Choose Tallybar on the Bar and press **Start**. Press Back to leave it.
+
+## Two accounts
+
+Optional. To show two Claude Code setups side by side:
+
+1. In the app's settings, give the main block an account name, and the second block another.
+2. On each machine, set `account` to its block's name in `~/.config/agent-tallybar/config.json`.
+
+Without a second account there is one full-width block that shows every session, and names do not matter.
 
 ## Configuration
 
@@ -85,8 +96,10 @@ reads them when it starts, so restart it after a change.
 | Setting | Default | Meaning |
 |---|---|---|
 | Server: Service URL, Token | empty | Where the service is, as the Bar reaches it, and its `TOKEN` |
-| Left block: Account, Icon | `home`, house | The name the hooks report |
-| Right block: Account, Icon | empty, briefcase | A second account; leave empty for one centered block |
+| Main block: Icon | house | The icon on the block |
+| Second block: Account | empty | A second account; leave empty for one full-width block ([two accounts](#two-accounts)) |
+| Main block: Account | `home` | Only used with two blocks |
+| Second block: Icon | briefcase | Only used with two blocks |
 | Custom icon | empty | With icon set to Custom: 8 rows of up to 9 `.` and `#`, separated by `/` |
 | Words | `INPUT` `BUSY` `READY` `IDLE` | Up to 5 characters each |
 | Finished burst, Blink top light | on | Turn either alert off |
@@ -110,7 +123,7 @@ The service keeps sessions in memory, so after a restart each block reads `IDLE`
 |---|---|
 | `url` | The service |
 | `token` | Same as `TOKEN` |
-| `account` | This machine's account name, matching a block. An argument to `hook.py` overrides it |
+| `account` | Optional, for [two accounts](#two-accounts): this machine's block. An argument to `hook.py` overrides it |
 | `bar` | Optional: the Bar's address for `build.sh` (default `10.0.4.20`, USB) |
 
 ## Security and privacy
@@ -159,3 +172,6 @@ python3 test_server.py
 ## License
 
 [MIT](LICENSE). Not affiliated with Anthropic or the makers of the BUSY Bar.
+
+The device picture in `docs/tallybar.gif` is BUSY Bar artwork from the device's web interface. It belongs
+to its makers and is not covered by the MIT license.

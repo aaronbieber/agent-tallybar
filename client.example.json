@@ -1,6 +1,5 @@
 {
   "url": "http://server.local:8100",
   "token": "the same string as TOKEN in the server's .env",
-  "account": "home",
   "bar": "10.0.4.20"
 }

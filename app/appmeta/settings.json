@@ -14,9 +14,10 @@
         },
         "left": {
             "type": "group",
-            "label": "Left block",
+            "label": "Main block",
             "fields": {
-                "account": { "type": "string", "label": "Account", "default": "home", "max_length": 32 },
+                "account": { "type": "string", "label": "Account", "default": "home", "max_length": 32,
+                             "description": "Only used with two blocks" },
                 "icon": { "type": "enum", "label": "Icon", "default": "house",
                           "options": [ { "value": "house", "label": "House" },
                                        { "value": "briefcase", "label": "Briefcase" },
@@ -27,10 +28,10 @@
         },
         "right": {
             "type": "group",
-            "label": "Right block",
+            "label": "Second block (optional)",
             "fields": {
                 "account": { "type": "string", "label": "Account", "default": "", "max_length": 32,
-                             "description": "Leave empty to show one block" },
+                             "description": "A second account. Empty: one block with every session" },
                 "icon": { "type": "enum", "label": "Icon", "default": "briefcase",
                           "options": [ { "value": "house", "label": "House" },
                                        { "value": "briefcase", "label": "Briefcase" },

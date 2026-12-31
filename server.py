@@ -24,6 +24,7 @@ SHADES = {
           + ("#101010",),
 }
 BLOCK_WIDTH = 35
+SCREEN_WIDTH = 72
 MAX_DOTS = (BLOCK_WIDTH - 3) // 3    # each dash and its gap take three pixels
 FLASH_SECONDS = 3.2    # how long news lasts: the finished burst and the LED blink
 # Notification types that mean a question is open.
@@ -98,8 +99,11 @@ def view_settings(values):
             accounts.append((name,) + art(side, default_icon))
     words, alerts = group(values, "words"), group(values, "alerts")
     hours = values.get("stale_hours") if isinstance(values, dict) else None
+    if not str(group(values, "right").get("account", "")).strip():
+        # One block: show every session, whatever account its hook names.
+        accounts = [(None,) + art(group(values, "left"), "house")]
     return {
-        "accounts": accounts or [("home",) + art({}, "house")],
+        "accounts": accounts,
         "words": {state: ascii_only(str(words.get(key, default)))[:5] or " "
                   for state, (key, default) in WORDS.items()},
         "lights": {state: color(alerts.get(key), default)
@@ -122,7 +126,7 @@ def icon(eid, rows, x, y, color):
             "display": "front", "align": "mid_left", "z_index": 1}
 
 
-def dots(eid, left, states):
+def dots(eid, left, width, states):
     """A notch cut into the bottom of a block, with a dash for each session.
 
     Always present, and blank below two sessions: the app redraws from scratch
@@ -132,14 +136,13 @@ def dots(eid, left, states):
     codes = {"asking": "i", "waiting": "r", "working": "b"}
     if states:
         middle = "kk" + "k".join(codes[s] * 2 for s in states) + "kk"
-        width = len(middle)
-        rows = ["." + "k" * (width - 2) + ".", middle, "k" * width]   # square at the bottom
+        rows = ["." + "k" * (len(middle) - 2) + ".", middle, "k" * len(middle)]   # square at the bottom
     else:
         rows = ["."]
     data = ["! XPM2", "%d %d 5 1" % (len(rows[0]), len(rows)), ". c none", "k c #000000",
             "i c " + BLUE[:7], "r c " + GREEN[:7], "b c " + ORANGE[:7]] + rows
     return {"id": eid, "type": "xpmbitmap", "data": "\n".join(data) + "\n",
-            "x": left + (BLOCK_WIDTH - len(rows[0])) // 2, "y": 16 - len(rows),
+            "x": left + (width - len(rows[0])) // 2, "y": 16 - len(rows),
             "display": "front", "align": "top_left", "z_index": 1}
 
 
@@ -170,10 +173,13 @@ class Board:
         self.rev, self.view = int(time.time()), None
 
     def session_states(self, account, stale):
-        """The state of each live session, in the order they first appeared."""
+        """The state of each live session, in the order they first appeared.
+
+        An account of None means every session.
+        """
         now = self.clock()
         return [state for (who, _), (state, at) in self.sessions.items()
-                if who == account and now - at < stale]
+                if account in (None, who) and now - at < stale]
 
     def state(self, account, stale=8 * 3600):
         """A finished session outranks one asking for you, then ones still working."""
@@ -221,16 +227,20 @@ class Board:
                 self.asked[account] = self.clock()
 
     def screen(self, view):
-        """One solid block per account, side by side; a single one sits in the middle."""
+        """One solid block per account, side by side; a single one fills the screen."""
         els, news = [], set()
         accounts = view["accounts"]
         for n, (account, rows, nudged) in enumerate(accounts):
             state = self.state(account, view["stale"])
             word, ink = view["words"][state], BLACK if state else "#808080FF"
-            left = 37 * n if len(accounts) > 1 else 18
-            done, count = self.finished.get(account, (None, 0))
-            done = done is not None and self.clock() - done < FLASH_SECONDS
-            asked = account in self.asked and self.clock() - self.asked[account] < FLASH_SECONDS
+            # A single block fills the screen, its icon and word staying in the middle.
+            single = len(accounts) == 1
+            left = 18 if single else 37 * n
+            back, width = (0, SCREEN_WIDTH) if single else (left, BLOCK_WIDTH)
+            recent = lambda at: self.clock() - at < FLASH_SECONDS
+            mine = [v for who, v in self.finished.items() if account in (None, who)]
+            done, count = any(recent(at) for at, _ in mine), sum(n for _, n in mine)
+            asked = any(recent(at) for who, at in self.asked.items() if account in (None, who))
             # Blink only for news: a redraw caused by the other account stays dark.
             news |= ({"waiting"} if done else set()) | ({"asking"} if asked else set())
             # Always an animation: the Bar rejects a redraw that changes an element's type.
@@ -239,11 +249,13 @@ class Board:
             if burst:
                 # The Bar restarts an animation only when the path changes, so take turns.
                 path = "flash%d.anim" % (count % 2)
-            els.append(animation("bg%d" % n, left, path, loop=not burst))
+            if single:
+                path = path.replace(".anim", "_wide.anim")
+            els.append(animation("bg%d" % n, back, path, loop=not burst))
             els.append(icon("icon%d" % n, rows, left + 1, 8, ink))
             nudge = 1 if state == "asking" or state in nudged else 0   # looks centered
             els.append(label("word%d" % n, word, left + 23 - nudge, 8, ink))
-            els.append(dots("dots%d" % n, left, self.session_states(account, view["stale"])))
+            els.append(dots("dots%d" % n, back, width, self.session_states(account, view["stale"])))
         led = None
         if view["blink"] and news:
             led = view["lights"]["asking" if "asking" in news else "waiting"]
